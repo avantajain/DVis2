@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <title>Australian Cricket Visualisations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600&family=Source+Sans+3:wght@300;400;600&display=swap"
+    rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/vega@5.29.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.18.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.24.0"></script>
+
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-muted: #f0f6f3;
+      --text-primary: #1f2a2e;
+      --text-secondary: #3d4f53;
+      --accent: #0b8457;
+      --accent-soft: rgba(11, 132, 87, 0.14);
+      --border-soft: rgba(31, 42, 46, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Source Sans 3', sans-serif;
+      background-color: #eef3f1;
+      color: var(--text-primary);
+      line-height: 1.7;
+    }
+
+    p {
+      margin: 0 0 1rem 0;
+      max-width: 65ch;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      margin-bottom: 0.2rem;
+    }
+
+    h2 {
+      font-size: 1.7rem;
+      margin: 0 0 0.5rem 0;
+    }
+
+    h3 {
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      margin: 0 0 0.75rem 0;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .page-wrapper {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 56px 40px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, rgba(11, 132, 87, 0.12), rgba(11, 132, 87, 0.04));
+      border-radius: 18px;
+      padding: 36px 36px 48px;
+      margin-bottom: 48px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header.hero::after {
+      content: '';
+      position: absolute;
+      inset: 12px;
+      border: 1px solid var(--accent-soft);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 28px;
+      align-items: flex-start;
+    }
+
+    .hero-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 3rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .hero-subtitle {
+      font-family: 'Source Sans 3', sans-serif;
+      font-size: 1.28rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin: 0;
+      max-width: 40ch;
+    }
+
+    .hero-content {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .hero-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-width: 48ch;
+    }
+
+    .hero-intro p {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .hero-stat {
+      background: var(--surface);
+      border: 1px solid rgba(11, 132, 87, 0.15);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 20px rgba(31, 42, 46, 0.06);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+    }
+
+    .hero-stat span {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    #bar_chart .vega-bindings {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    #bar_chart input[type="range"] {
+      width: min(360px, 100%);
+      accent-color: var(--accent);
+      height: 4px;
+    }
+
+    .hero-summary {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 24px 28px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 10px 30px rgba(31, 42, 46, 0.08);
+    }
+
+    .hero-summary strong {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 64px;
+    }
+
+    .vis-container {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 36px 40px 44px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 12px 36px rgba(31, 42, 46, 0.06);
+    }
+
+    .section-heading {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 24px;
+    }
+
+    .section-heading p {
+      color: var(--text-secondary);
+    }
+
+    .vis-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(260px, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .vis-row.single-column {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vis-chart {
+      min-height: 340px;
+      background: #fff;
+    }
+
+    #choropleth_map {
+      min-height: 520px;
+    }
+
+    #scatter_plot {
+      min-height: 420px;
+    }
+
+    .annotation-block {
+      background: var(--surface-muted);
+      border-left: 5px solid var(--accent);
+      padding: 20px 22px;
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .annotation-block h3 {
+      margin-top: 0;
+      margin-bottom: 0.4rem;
+    }
+
+    .annotation-block ul {
+      margin: 0;
+      padding-left: 1.2rem;
+      display: grid;
+      gap: 0.55rem;
+      color: var(--text-secondary);
+    }
+
+    .annotation-block li::marker {
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 20px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .callout strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .insight-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .insight-card {
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 18px 20px;
+      border: 1px solid rgba(11, 132, 87, 0.1);
+    }
+
+    .insight-card strong {
+      display: block;
+      font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+
+    footer.page-notes {
+      margin-top: 64px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1024px) {
+      .page-wrapper {
+        padding: 48px 32px 64px;
+      }
+
+      header.hero {
+        padding: 32px 28px 44px;
+      }
+
+      .hero-content {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .vis-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        background: #fff;
+      }
+
+      .page-wrapper {
+        padding: 32px 20px 48px;
+      }
+
+      header.hero {
+        padding: 28px 20px 40px;
+      }
+
+      .vis-container {
+        padding: 28px 24px 36px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="page-wrapper">
+    <header class="hero">
+      <div class="hero-header">
+        <h1 class="hero-title">Australia's Cricketing Fabric</h1>
+        <p class="hero-subtitle">From backyard dreams to Baggy Green legends, this story traces how local passion scales up to national pride.</p>
+      </div>
+      <div class="hero-content">
+        <div class="hero-intro">
+          <p>Explore how Australia channels vast amateur participation into world-class talent.</p>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <strong>National focus</strong>
+              <span>All six states and two territories are normalised per capita so smaller regions stand out.</span>
+            </div>
+            <div class="hero-stat">
+              <strong>Pipeline clarity</strong>
+              <span>The interactive slider separates grassroots depth from national caps in a single motion.</span>
+            </div>
+            <div class="hero-stat">
+              <strong>Legend lenses</strong>
+              <span>Bubble and scatter plots contrast batting craft with bowling stamina at a glance.</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-summary">
+          <strong>How to read this visual essay</strong>
+          <p>We begin wide with geography, tighten into state-by-state comparisons, and conclude with individual
+            brilliance. Look for green highlights to spot call-outs and compare states using identical axes wherever
+            possible.</p>
+          <div class="insight-grid">
+            <div class="insight-card">
+              <strong>Scope</strong>
+              National participation, state pipelines, elite batting, and bowling stamina.
+            </div>
+            <div class="insight-card">
+              <strong>Data Sources</strong>
+              cricstralia.com.au, population estimates, wikipedia.org.
+            </div>
+            <div class="insight-card">
+              <strong>Interaction</strong>
+              Hover for context, drag sliders, and use legends to isolate a state or player.
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="vis-container" id="national-footprint">
+        <div class="section-heading">
+          <h2>Where Elite Players Come From</h2>
+          <p>The map normalises for population so lesser-populated states still register when they punch above their
+            weight. Darker regions mean more national representatives per million residents.</p>
+        </div>
+        <div class="vis-row">
+          <div class="vis-chart">
+            <div id="choropleth_map">Loading map...</div>
+          </div>
+          <aside class="annotation-block">
+            <h3>Key annotations</h3>
+            <ul>
+              <li><strong>Tasmania</strong> glows deep green, reflecting a compact talent pool that converts to national
+                selection at an impressive rate.</li>
+              <li>Population powerhouses <strong>New South Wales</strong> and <strong>Victoria</strong> still lead the
+                count but rely on scale rather than per-capita dominance.</li>
+              <li>Use the tooltip to uncover World Cup winner counts—Queensland&apos;s success spike coincides with the
+                late 1990s golden era.</li>
+            </ul>
+            <p class="callout"><strong>Spotlight:</strong> Hover the Northern Territory to see how emerging community
+              programs are nudging its rate upward year-on-year.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="vis-container" id="state-ladders">
+        <div class="section-heading">
+          <h2>State Pathways to the Baggy Green</h2>
+          <p>Compare how many players each state supplies to the national team. Slide the threshold to hide smaller
+            programmes and surface the heavyweight pipelines.</p>
+        </div>
+        <div class="vis-row">
+          <div class="vis-chart">
+            <div id="bar_chart">Loading bar chart...</div>
+          </div>
+          <aside class="annotation-block">
+            <h3>Read the bars</h3>
+            <ul>
+              <li>A dashed red reference line marks the national mean. Anything above it outperforms the average state
+                contribution.</li>
+              <li>Notice how <strong>Queensland</strong> closes the gap with Victoria when you lift the filter beyond
+                grassroots players.</li>
+              <li>The tooltip reveals the subset who later lifted the World Cup trophy—handy for gauging ultimate
+                impact.</li>
+            </ul>
+            <p class="callout"><strong>Interaction tip:</strong> Drag the slider slowly to watch Western Australia drop
+              below the mean when fringe call-ups are removed.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="vis-container" id="population-to-performance">
+        <div class="section-heading">
+          <h2>Population Scale vs. Player Funnel</h2>
+          <p>The scatter plot layers three signals at once: population (x, log scale), total registered players (y), and
+            national representatives (bubble size). Legend selections let you spotlight a single state.</p>
+        </div>
+        <div class="vis-row single-column">
+          <div class="vis-chart">
+            <div id="scatter_plot">Loading scatter plot...</div>
+          </div>
+        </div>
+        <div class="insight-grid">
+          <div class="insight-card">
+            <strong>Efficiency</strong>
+            Tasmania sits left of centre yet mid-to-high on the y-axis, signalling a conversion engine that thrives
+            without population heft.
+          </div>
+          <div class="insight-card">
+            <strong>Scale</strong>
+            New South Wales dominates in raw player numbers, reflected in the largest bubble—but similar y-values for
+            Victoria hint at better per-player retention.
+          </div>
+          <div class="insight-card">
+            <strong>Outliers</strong>
+            Watch for bubbles straying above the main trend line: they represent states creating more elite talent than
+            population alone would suggest.
+          </div>
+        </div>
+      </section>
+
+      <section class="vis-container" id="batting-legends">
+        <div class="section-heading">
+          <h2>Batting Legends: Quality Meets Volume</h2>
+          <p>This bubble chart pairs batting average with centuries scored. Bubble size brings total runs—a proxy for
+            longevity—into the same glance.</p>
+        </div>
+        <div class="vis-row">
+          <div class="vis-chart">
+            <div id="bubble_plot">Loading bubble plot...</div>
+          </div>
+          <aside class="annotation-block">
+            <h3>Decode the bubbles</h3>
+            <ul>
+              <li><strong>Donald Bradman</strong> rockets off the chart—hover to confirm the famous average above 99.</li>
+              <li>Players clustered around averages of 50 with 20+ centuries highlight modern-era consistency (think
+                <strong>Steve Smith</strong> and <strong>Ricky Ponting</strong>).</li>
+              <li>Smaller bubbles high on the y-axis are impact specialists—big-match players who convert when it
+                counts even if careers were shorter.</li>
+            </ul>
+            <p class="callout"><strong>Compare:</strong> Toggle players in the legend to track how average and hundreds
+              move together across generations.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="vis-container" id="bowler-efficiency">
+        <div class="section-heading">
+          <h2>Bowling Workload vs. Reward</h2>
+          <p>Matches played on the x-axis; y-axis show Wickets taken.</p>
+        </div>
+        <div class="vis-row">
+          <div class="vis-chart">
+            <div id="bowler_scatter">Loading bowler scatter plot...</div>
+          </div>
+          <aside class="annotation-block" id="bowler_summary_box">
+            <h3>Bowler insights</h3>
+            <div id="bowler_summary">Loading summary...</div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-notes">
+      Designed for widescreen viewing. All charts rendered with Vega-Lite; data current to 2024 international season.
+    </footer>
+  </div>
+
+
+  <script>
+    // ===================================================================
+    // 1. CHOROPLETH MAP
+    // ===================================================================
+
+    async function embedChoropleth() {
+      const geoUrl = 'https://raw.githubusercontent.com/codeforgermany/click_that_hood/master/public/data/australia.geojson';
+      const csvUrl = 'CricketDataset.csv';
+
+      function parseCSV(text) {
+        const lines = text.trim().split(/\r?\n/);
+        const header = lines.shift().split(',').map(h => h.trim());
+        return lines.map(line => {
+          const cols = line.split(',').map(c => c.trim());
+          const obj = {};
+          for (let i = 0; i < header.length; i++) obj[header[i]] = cols[i] === undefined ? '' : cols[i];
+          return obj;
+        });
+      }
+
+      try {
+        const [geoResp, csvResp] = await Promise.all([fetch(geoUrl), fetch(csvUrl)]);
+        if (!geoResp.ok) throw new Error('Failed to load GeoJSON: ' + geoResp.statusText);
+        if (!csvResp.ok) throw new Error('Failed to load CSV: ' + csvResp.statusText);
+
+        const geo = await geoResp.json();
+        const csvText = await csvResp.text();
+        const rows = parseCSV(csvText);
+
+        const rowMap = {};
+        rows.forEach(r => { if (r['State / Territory']) rowMap[r['State / Territory'].trim()] = r; });
+
+        geo.features.forEach(f => {
+          const name = f.properties && f.properties.name ? f.properties.name.trim() : '';
+          const r = rowMap[name];
+          if (r) {
+            const rpm = (r.RepresentedPerMillion || '').toString().replace(/[^0-9.\-eE]/g, '');
+            const wcc = (r.WorldCupWinnerCount || '').toString().replace(/[^0-9.\-eE]/g, '');
+            const pop = (r.Population || '').toString().replace(/[^0-9.\-eE]/g, '');
+            f.properties.RepresentedPerMillion = Number(rpm) || 0;
+            f.properties.WorldCupWinnerCount = Number(wcc) || 0;
+            f.properties.Population = Number(pop) || 0;
+          } else {
+            f.properties.RepresentedPerMillion = 0;
+            f.properties.WorldCupWinnerCount = 0;
+            f.properties.Population = 0;
+          }
+        });
+
+        const rpmValues = [];
+        geo.features.forEach(f => {
+          const val = f.properties.RepresentedPerMillion;
+          rpmValues.push(Number(val) || 0);
+        });
+
+        const maxRPM = rpmValues.length ? Math.max(...rpmValues) : 0;
+        const colorDomain = (isFinite(maxRPM) && maxRPM > 0) ? [0, maxRPM] : [0, 1];
+
+        const mergedSpec = {
+          "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+          "width": 800,
+          "height": 600,
+          "title": "Players Representing Australia Per Million People",
+          "projection": { "type": "mercator", "center": [133.7751, -25.2744], "scale": 900 },
+          "data": { "values": geo, "format": { "type": "json", "property": "features" } },
+          "mark": { "type": "geoshape", "stroke": "#333", "strokeWidth": 0.8 },
+          "encoding": {
+            "color": {
+              "field": "properties.RepresentedPerMillion",
+              "type": "quantitative",
+              "scale": { "scheme": "blues", "domain": colorDomain },
+              "title": "Represented per Million"
+            },
+            "tooltip": [
+              { "field": "properties.name", "type": "nominal", "title": "State / Territory" },
+              { "field": "properties.RepresentedPerMillion", "type": "quantitative", "format": ".2f", "title": "Represented/Million" },
+              { "field": "properties.WorldCupWinnerCount", "type": "quantitative", "title": "World Cup Winners" },
+              { "field": "properties.Population", "type": "quantitative", "title": "Population" }
+            ]
+          }
+        };
+
+        await vegaEmbed('#choropleth_map', mergedSpec, { "actions": false });
+      } catch (err) {
+        console.error(err);
+        const el = document.getElementById('choropleth_map');
+        if (el) el.innerHTML = '<p style="color:darkred;text-align:center;">Could not load choropleth map. See console for details.</p>';
+      }
+    }
+    embedChoropleth();
+
+
+    // ===================================================================
+    // 2. SPECIFICATION FOR THE INTERACTIVE BAR CHART
+    // ===================================================================
+    const barChartSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "title": "Players Representing Australia by State/Territory",
+      "width": 600,
+      "height": 420,
+      "data": { "url": "CricketDataset.csv" },
+      "params": [{
+        "name": "min_players",
+        "value": 0,
+        "bind": { "input": "range", "min": 0, "max": 30, "step": 1, "name": "Minimum Representatives: " }
+      }],
+      "transform": [
+        { "calculate": "toNumber(datum.RepresentedAustraliaCount)", "as": "RepresentedAustraliaCount_num" },
+        { "filter": "datum.RepresentedAustraliaCount_num >= min_players" }
+      ],
+      "layer": [
+        {
+          "mark": { "type": "bar" },
+          "encoding": {
+            "x": { "field": "State / Territory", "type": "nominal", "title": "State / Territory", "axis": { "labelAngle": -45 }, "sort": "-y" },
+            "y": { "field": "RepresentedAustraliaCount_num", "type": "quantitative", "title": "Number of Players" },
+            "tooltip": [
+              { "field": "State / Territory", "type": "nominal" },
+              { "field": "RepresentedAustraliaCount_num", "type": "quantitative", "title": "Represented Australia" },
+              { "field": "WorldCupWinnerCount", "type": "quantitative", "title": "World Cup Winners" }
+            ]
+          }
+        },
+        {
+          "mark": { "type": "rule", "color": "red", "strokeWidth": 2, "strokeDash": [5, 5] },
+          "encoding": {
+            "y": { "aggregate": "mean", "field": "RepresentedAustraliaCount_num", "type": "quantitative" }
+          }
+        },
+        {
+          "mark": { "type": "text", "align": "left", "baseline": "bottom", "dx": 6, "dy": -6, "color": "red" },
+          "transform": [
+            {
+              "aggregate": [
+                { "op": "mean", "field": "RepresentedAustraliaCount_num", "as": "avg_represented" }
+              ]
+            },
+            { "calculate": "'Average (' + format(datum.avg_represented, '.1f') + ')'", "as": "avg_label" }
+          ],
+          "encoding": {
+            "x": { "value": 0 },
+            "y": { "field": "avg_represented", "type": "quantitative" },
+            "text": { "field": "avg_label", "type": "nominal" }
+          }
+        }
+      ]
+    };
+
+    // ===================================================================
+    // 3. SPECIFICATION FOR THE NEW INTERACTIVE SCATTER PLOT
+    // ===================================================================
+    const scatterPlotSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "title": "State Population vs. Total Player Pool",
+      "width": 760,
+      "height": 420,
+      "data": { "url": "CricketDataset.csv" },
+      "transform": [
+        // FIX from previous step: Added replace() to remove commas
+        { "calculate": "toNumber(replace(datum.Population, /,/g, ''))", "as": "Population_num" },
+        { "calculate": "toNumber(replace(datum.NumberOfPlayers, /,/g, ''))", "as": "NumberOfPlayers_num" },
+        { "calculate": "toNumber(datum.RepresentedAustraliaCount)", "as": "RepresentedAustraliaCount_num" }
+      ],
+      "params": [{
+        "name": "state_selector",
+        "select": { "type": "point", "fields": ["State / Territory"] },
+        "bind": "legend"
+      }],
+      "mark": {
+        "type": "point",
+        "filled": true
+      },
+      "encoding": {
+        "x": {
+          "field": "Population_num",
+          "type": "quantitative",
+          "title": "Population (log scale)",
+          "scale": { "type": "log" }
+        },
+        "y": {
+          "field": "NumberOfPlayers_num",
+          "type": "quantitative",
+          "title": "Number of Players"
+        },
+        "size": {
+          "field": "RepresentedAustraliaCount_num",
+          "type": "quantitative",
+          "title": "Australian Representatives",
+          "scale": { "range": [50, 1000] }
+        },
+        "color": {
+          "field": "State / Territory",
+          "type": "nominal",
+          "title": "State / Territory"
+        },
+        "opacity": {
+          "condition": { "param": "state_selector", "value": 0.8 },
+          "value": 0.1
+        },
+        "tooltip": [
+          { "field": "State / Territory", "type": "nominal" },
+          { "field": "Population", "type": "quantitative", "format": "," },
+          { "field": "NumberOfPlayers", "type": "quantitative", "title": "Total Players" },
+          { "field": "RepresentedAustraliaCount", "type": "quantitative", "title": "Represented Australia" }
+        ]
+      }
+    };
+
+
+    // ===================================================================
+    // 4. EMBED ALL VISUALIZATIONS INTO THEIR DIVS
+    // ===================================================================
+    vegaEmbed('#bar_chart', barChartSpec, { "actions": false });
+    vegaEmbed('#scatter_plot', scatterPlotSpec, { "actions": false });
+
+    // ===================================================================
+    // 5. BUBBLE PLOT SPEC (Top Batsmen)
+    // ===================================================================
+    const bubble_plot_spec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "title": "Top Batsmen: Quality (Average) vs. Quantity (100s)",
+      "width": 450,
+      "height": 420,
+      "data": { "url": "Most number of runs.csv" },
+      "transform": [
+        {
+          // remove all commas from Runs and convert to number
+          "calculate": "toNumber(replace(datum.Runs, /,/g, ''))",
+          "as": "TotalRuns_num"
+        },
+        { "calculate": "toNumber(datum.Average)", "as": "Average_num" },
+        { "calculate": "toNumber(datum['100s'])", "as": "Hundreds_num" }
+      ],
+      "mark": { "type": "point", "filled": true },
+      "encoding": {
+        "x": {
+          "field": "Average_num",
+          "type": "quantitative",
+          "title": "Batting Average (Quality)",
+          "scale": { "zero": false }
+        },
+        "y": {
+          "field": "Hundreds_num",
+          "type": "quantitative",
+          "title": "Number of Centuries (Quantity)"
+        },
+        "size": {
+          "field": "TotalRuns_num",
+          "type": "quantitative",
+          "title": "Total Runs (Longevity)",
+          "scale": { "range": [50, 2000] }
+        },
+        "color": {
+          "field": "Player",
+          "type": "nominal",
+          "title": "Player",
+          "legend": { "orient": "right" }
+        },
+        "tooltip": [
+          { "field": "Player", "type": "nominal" },
+          { "field": "Average", "type": "quantitative" },
+          { "field": "100s", "type": "quantitative", "title": "Centuries" },
+          { "field": "Runs", "type": "nominal", "title": "Total Runs" }
+        ]
+      },
+      "interactive": true
+    };
+
+    // Embed the new bubble plot
+    vegaEmbed('#bubble_plot', bubble_plot_spec, { 'actions': false });
+
+    // ===================================================================
+    // BOWLER EFFICIENCY SCATTER PLOT
+    // X-axis: Matches (Number of matches played)
+    // Y-axis: Wickets (Total wickets taken)
+    // Data used: Most number of wickets.csv
+    // ===================================================================
+
+    const bowlerScatterSpec = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "title": "Bowler Efficiency: Matches vs. Wickets",
+      "width": 480,
+      "height": 480,
+      "data": { "url": "Most number of wickets.csv" },
+      "transform": [
+        { "calculate": "toNumber(datum.Matches)", "as": "Matches_num" },
+        { "calculate": "toNumber(datum.Wickets)", "as": "Wickets_num" },
+        { "calculate": "datum.Wickets_num / datum.Matches_num", "as": "StrikeRate" }
+      ],
+      "layer": [
+        {
+          "mark": { "type": "line", "color": "#273640", "strokeDash": [6, 6], "strokeWidth": 2 },
+          "transform": [
+            { "regression": "Wickets_num", "on": "Matches_num", "as": ["Matches_num", "Trend"] }
+          ],
+          "encoding": {
+            "x": { "field": "Matches_num", "type": "quantitative" },
+            "y": { "field": "Trend", "type": "quantitative" }
+          }
+        },
+        {
+          "mark": { "type": "rule", "color": "#0b8457", "strokeDash": [2, 6] },
+          "encoding": {
+            "y": { "aggregate": "mean", "field": "Wickets_num", "type": "quantitative" }
+          }
+        },
+        {
+          "mark": { "type": "rule", "color": "#0b8457", "strokeDash": [2, 6] },
+          "encoding": {
+            "x": { "aggregate": "mean", "field": "Matches_num", "type": "quantitative" }
+          }
+        },
+        {
+          "mark": { "type": "text", "align": "left", "dx": 8, "dy": -6, "color": "#0b8457", "fontSize": 12 },
+          "transform": [
+            {
+              "aggregate": [
+                { "op": "mean", "field": "Matches_num", "as": "mean_matches" },
+                { "op": "mean", "field": "Wickets_num", "as": "mean_wickets" }
+              ]
+            }
+          ],
+          "encoding": {
+            "x": { "field": "mean_matches", "type": "quantitative" },
+            "y": { "field": "mean_wickets", "type": "quantitative" },
+            "text": { "value": "Avg workload & wickets" }
+          }
+        },
+        {
+          "mark": { "type": "point", "filled": true, "stroke": "#13291f", "strokeWidth": 1 },
+          "encoding": {
+            "x": {
+              "field": "Matches_num",
+              "type": "quantitative",
+              "title": "Matches Played"
+            },
+            "y": {
+              "field": "Wickets_num",
+              "type": "quantitative",
+              "title": "Total Wickets Taken"
+            },
+            "color": {
+              "field": "StrikeRate",
+              "type": "quantitative",
+              "title": "Wickets per Match",
+              "scale": { "scheme": "tealblues" }
+            },
+            "size": {
+              "field": "StrikeRate",
+              "type": "quantitative",
+              "scale": { "range": [120, 620] },
+              "title": "Wickets per Match"
+            },
+            "tooltip": [
+              { "field": "Player", "type": "nominal" },
+              { "field": "Matches_num", "type": "quantitative", "title": "Matches" },
+              { "field": "Wickets_num", "type": "quantitative", "title": "Wickets" },
+              { "field": "StrikeRate", "type": "quantitative", "title": "Wickets / Match", "format": ".2f" }
+            ]
+          }
+        }
+      ]
+    };
+
+    // Embed the bowler scatter plot
+    vegaEmbed('#bowler_scatter', bowlerScatterSpec, { 'actions': false }).then(() => {
+      // once the chart is embedded, load the summary data
+      loadBowlerSummary();
+    }).catch(err => {
+      console.error('Failed to embed bowler scatter:', err);
+      loadBowlerSummary();
+    });
+
+    // Load and populate summary stats for the bowler dataset
+    async function loadBowlerSummary() {
+      const outEl = document.getElementById('bowler_summary');
+      if (!outEl) return;
+      // Explanatory content about the scatter plot
+      outEl.innerHTML = `
+        <p style="margin-top:0;">The crosshair and trend line show the middle ground so you can spot bowlers who outpace expectation.</p>
+        <ul style="padding-left:1.1em;line-height:1.6;">
+          <li><strong>X · Matches Played</strong>: international workload; the vertical dashed rule marks the average career length.</li>
+          <li><strong>Y · Wickets Taken</strong>: total returns; the horizontal rule highlights the average wicket haul.</li>
+          <li><strong>Color & size</strong>: both encode wickets per match—deeper teal and larger dots signal superior strike rates.</li>
+          <li><strong>Trendline</strong>: the charcoal dashed line shows expected wicket growth with experience; points above it over-deliver.</li>
+          <li><strong>Action</strong>: Hover to surface exact ratios and look for dots left of the mean but above the trendline to find short-career impact bowlers.</li>
+        </ul>
+      `;
+    }
+
+    // FIX: REMOVED the problematic positionBowlerSummary() function
+    
+    // FIX: REMOVED the event listener that called the problematic function
+
+    // FIX: REMOVED the timeout that called the problematic function
+    
+    // ===================================================================
+    // 6 & 7. Wickets visualizations (treemap + bowler scatter)
+    //
+    // This entire section has been REMOVED as requested.
+    //
+    // =================================V==================================
+
+  </script>
+
+
+</body>
+
+
+</html>
